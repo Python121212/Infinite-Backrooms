@@ -102,3 +102,41 @@ jobs:
             git commit -m "bot: built APKs from run ${{ github.run_id }}"
             git push origin "HEAD:${GITHUB_REF_NAME}"
           fi
+
+      # Keep the rolling v0.1.0 release stocked with the latest built APKs.
+      - name: Publish APKs to GitHub Release (v0.1.0)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p /tmp/assets
+          src1="$(find app1/build/outputs/apk -name '*.apk' | head -n 1)"
+          src2="$(find app2/build/outputs/apk -name '*.apk' | head -n 1)"
+          cp "$src1" "/tmp/assets/$(basename "$src1")"
+          cp "$src2" "/tmp/assets/$(basename "$src2")"
+          cat > /tmp/RELEASE_NOTES.md <<EOF
+          # app1 / app2 APK (rolling build)
+
+          - app1 = map-making app
+          - app2 = game body
+
+          Latest built APKs are uploaded to this v0.1.0 release on every
+          successful build (assets are replaced with --clobber).
+
+          Built from commit ${{ github.sha }}
+          Action run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          Signing: release APKs use the fixed OpenSSL key when the
+          repository secrets are registered; otherwise the workflow
+          falls back to installable debug-signed APKs.
+          EOF
+          if gh release view v0.1.0 --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload v0.1.0 /tmp/assets/*.apk --clobber --repo "${{ github.repository }}"
+            gh release edit v0.1.0 --repo "${{ github.repository }}" --notes-file /tmp/RELEASE_NOTES.md
+          else
+            gh release create v0.1.0 /tmp/assets/*.apk \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "v0.1.0 app1 / app2 APK" \
+              --notes-file /tmp/RELEASE_NOTES.md
+          fi
+          gh release view v0.1.0 --repo "${{ github.repository }}"
