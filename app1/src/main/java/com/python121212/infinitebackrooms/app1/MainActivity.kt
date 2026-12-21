@@ -266,7 +266,7 @@ class MainActivity : Activity() {
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_SUBJECT, "app1 backrooms map")
-            putExtra(Intent.EXTRA_TEXT, data.toJson())
+            putExtra(Intent.EXTRA_TEXT, this@MainActivity.data.toJson())
         }
         startActivity(Intent.createChooser(intent, "Export map JSON"))
     }
