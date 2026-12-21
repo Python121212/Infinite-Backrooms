@@ -1,0 +1,84 @@
+name: Build APKs (app1 / app2)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+      - "arena/**"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "8.9"
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-35 build-tools;35.0.0 platform-tools"
+
+      # Fixed release signing key (generated once with OpenSSL, PKCS#12).
+      # The keystore is stored only in repository secrets, never in Git.
+      # If the secrets are not set, the release build is left unsigned.
+      - name: Prepare release signing key from secrets
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ]; then
+            echo "$RELEASE_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            echo "RELEASE_STORE_FILE=$RUNNER_TEMP/release.p12" >> "$GITHUB_ENV"
+            echo "RELEASE_STORE_PASSWORD=$RELEASE_KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_ALIAS=${RELEASE_KEY_ALIAS:-release}" >> "$GITHUB_ENV"
+            echo "RELEASE_KEY_PASSWORD=${RELEASE_KEY_PASSWORD:-$RELEASE_KEYSTORE_PASSWORD}" >> "$GITHUB_ENV"
+            echo "Release signing: enabled (fixed key from secrets)"
+          else
+            echo "Release signing: no secrets set, release APK will be unsigned"
+          fi
+
+      # With the fixed release key (secrets set) this builds release APKs.
+      # Without it, fall back to debug APKs so a first installable build
+      # still exists while the secrets are being registered by the owner.
+      - name: Build app1 and app2
+        run: |
+          if [ -n "$RELEASE_STORE_FILE" ]; then
+            echo "Building RELEASE APKs (fixed OpenSSL key)"
+            gradle :app1:assembleRelease :app2:assembleRelease --stacktrace
+          else
+            echo "Building DEBUG APKs (release secrets not set yet)"
+            gradle :app1:assembleDebug :app2:assembleDebug --stacktrace
+          fi
+
+      - name: Upload app1 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app1-apk
+          if-no-files-found: error
+          path: app1/build/outputs/apk/*/*.apk
+
+      - name: Upload app2 APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: app2-apk
+          if-no-files-found: error
+          path: app2/build/outputs/apk/*/*.apk

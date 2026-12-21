@@ -1,0 +1,21 @@
+# Android / Gradle
+.gradle/
+**/build/
+local.properties
+*.iml
+.idea/
+
+# Build outputs (APK is produced by GitHub Actions and downloaded locally)
+dist/
+*.apk
+*.aab
+
+# Release signing material - never commit the fixed release key.
+# In GitHub Actions this is supplied from repository secrets instead.
+release-signing/
+keystore.properties
+*.p12
+*.keystore
+*.jks
+*-key.pem
+*.pem
