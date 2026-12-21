@@ -8,7 +8,7 @@ on:
       - "arena/**"
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   build:
@@ -82,3 +82,23 @@ jobs:
           name: app2-apk
           if-no-files-found: error
           path: app2/build/outputs/apk/*/*.apk
+
+      # Also commit the built APKs to apk/ so they can be fetched with
+      # plain git (some environments cannot download Actions artifacts).
+      # A push made with GITHUB_TOKEN does not retrigger this workflow.
+      - name: Commit built APKs to apk/
+        run: |
+          mkdir -p apk
+          src1="$(find app1/build/outputs/apk -name '*.apk' | head -n 1)"
+          src2="$(find app2/build/outputs/apk -name '*.apk' | head -n 1)"
+          cp "$src1" "apk/app1-$(basename "$src1")"
+          cp "$src2" "apk/app2-$(basename "$src2")"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f apk/*.apk
+          if git diff --cached --quiet; then
+            echo "APKs unchanged, nothing to commit"
+          else
+            git commit -m "bot: built APKs from run ${{ github.run_id }}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+          fi

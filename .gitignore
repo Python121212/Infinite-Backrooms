@@ -9,6 +9,8 @@ local.properties
 dist/
 *.apk
 *.aab
+# ...except the APKs committed back to apk/ by the build workflow
+!apk/*.apk
 
 # Release signing material - never commit the fixed release key.
 # In GitHub Actions this is supplied from repository secrets instead.

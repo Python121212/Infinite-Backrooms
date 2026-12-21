@@ -29,6 +29,9 @@ gh run download <run-id> --name app1-apk -D dist/app1
 gh run download <run-id> --name app2-apk -D dist/app2
 ```
 
+さらに、ワークフローがビルドしたAPKを `apk/` にコミットして戻すので、
+`git pull` でもAPKを取得できます（例: `apk/app1-app1-debug.apk`）。
+
 `main` への push、またはこのワークフローのブランチへの push でも自動で実行されます。
 
 ## リリース署名（OpenSSL・鍵は固定）
