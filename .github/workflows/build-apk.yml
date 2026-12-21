@@ -61,13 +61,33 @@ jobs:
       # still exists while the secrets are being registered by the owner.
       - name: Build app1 and app2
         run: |
+          set +e
           if [ -n "$RELEASE_STORE_FILE" ]; then
             echo "Building RELEASE APKs (fixed OpenSSL key)"
-            gradle :app1:assembleRelease :app2:assembleRelease --stacktrace
+            gradle :app1:assembleRelease :app2:assembleRelease --stacktrace > /tmp/gradle-build.log 2>&1
+            code=$?
           else
             echo "Building DEBUG APKs (release secrets not set yet)"
-            gradle :app1:assembleDebug :app2:assembleDebug --stacktrace
+            gradle :app1:assembleDebug :app2:assembleDebug --stacktrace > /tmp/gradle-build.log 2>&1
+            code=$?
           fi
+          cat /tmp/gradle-build.log
+          if [ "$code" -ne 0 ]; then
+            {
+              echo "## Gradle build errors"
+              echo '```text'
+              grep -E '^e: |error:|FAILURE:|What went wrong:|Unresolved|Type mismatch|Execution failed|Could not' /tmp/gradle-build.log | head -n 120 || true
+              echo '--- tail ---'
+              tail -n 120 /tmp/gradle-build.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            # Also surface Kotlin compiler lines as check annotations.
+            grep -E '^e: ' /tmp/gradle-build.log | head -n 50 | while IFS= read -r line; do
+              safe="$(printf '%s' "$line" | sed 's/%/%25/g; s/\r/%0D/g')"
+              echo "::error::$safe"
+            done
+          fi
+          exit "$code"
 
       - name: Upload app1 APK
         uses: actions/upload-artifact@v4

@@ -12,7 +12,7 @@ import android.widget.ArrayAdapter
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.ScrollView
+import android.widget.HorizontalScrollView
 import android.widget.Spinner
 import android.widget.TextView
 import android.widget.Toast
@@ -81,7 +81,7 @@ class MainActivity : Activity() {
         root.addView(themeSpinner)
 
         // Tool palette (horizontal scroll row)
-        val palette = ScrollView(this).apply {
+        val palette = HorizontalScrollView(this).apply {
             isHorizontalScrollBarEnabled = false
         }
         val paletteRow = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL }
