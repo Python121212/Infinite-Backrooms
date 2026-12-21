@@ -12,6 +12,17 @@ on:
         type: boolean
         required: false
         default: false
+  # Also publish on pushes to this branch that touch the APKs or this
+  # workflow. (A manually dispatched run only registers once this file
+  # reaches the default branch, while a push trigger works right away.
+  # APK commits made by the build workflow use GITHUB_TOKEN, so they
+  # do not retrigger workflows.)
+  push:
+    branches:
+      - "arena/**"
+    paths:
+      - ".github/workflows/release-apk.yml"
+      - "apk/*.apk"
 
 permissions:
   contents: write
@@ -58,7 +69,7 @@ jobs:
       - name: Create or update GitHub Release with APK assets
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ inputs.tag_name }}
+          TAG: ${{ inputs.tag_name || 'v0.1.0' }}
           PRERELEASE: ${{ inputs.prerelease }}
         run: |
           args=()
@@ -74,7 +85,7 @@ jobs:
             gh release create "$TAG" /tmp/assets/*.apk \
               --repo "${{ github.repository }}" \
               --target "${{ github.sha }}" \
-              --title "${inputs.tag_name} app1 / app2 APK" \
+              --title "$TAG app1 / app2 APK" \
               --notes-file /tmp/RELEASE_NOTES.md \
               "${args[@]}"
           fi
