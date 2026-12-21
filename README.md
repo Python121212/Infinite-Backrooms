@@ -32,6 +32,18 @@ gh run download <run-id> --name app2-apk -D dist/app2
 さらに、ワークフローがビルドしたAPKを `apk/` にコミットして戻すので、
 `git pull` でもAPKを取得できます（例: `apk/app1-app1-debug.apk`）。
 
+## APKをリリース（Releases）に設置する
+
+APKはGitHub Releasesにも設置できます。専用ワークフロー
+（`.github/workflows/release-apk.yml`）が `apk/` の最新APKを
+リリース資産としてアップロードします。
+
+```bash
+gh workflow run release-apk.yml --ref arena/4439109b-infinite-backrooms -f tag_name=v0.1.0
+gh run watch <run-id>
+gh release view v0.1.0
+```
+
 `main` への push、またはこのワークフローのブランチへの push でも自動で実行されます。
 
 ## リリース署名（OpenSSL・鍵は固定）

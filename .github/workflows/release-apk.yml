@@ -1,0 +1,81 @@
+name: Publish APK Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag_name:
+        description: "Release tag"
+        required: true
+        default: "v0.1.0"
+      prerelease:
+        description: "Mark as prerelease"
+        type: boolean
+        required: false
+        default: false
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare APK assets and release notes
+        run: |
+          mkdir -p /tmp/assets
+          for app in app1 app2; do
+            src="$(ls apk/${app}-*.apk | sort | tail -n 1)"
+            dest="/tmp/assets/${app}-$(basename "$src" | sed "s/^${app}-//")"
+            cp "$src" "$dest"
+            echo "$src -> $dest"
+          done
+          cat > /tmp/RELEASE_NOTES.md <<EOF
+          # app1 / app2 APK
+
+          - app1 = map-making app (currently a blank white screen)
+          - app2 = game body (currently a blank white screen)
+
+          The two apps have different application IDs, so both can be
+          installed on the same device at the same time.
+
+          Built / published from commit ${{ github.sha }}
+          Action run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+          ## Signing
+
+          Signing depends on whether the fixed OpenSSL release-key
+          secrets are registered in this repository: with the secrets
+          the workflow builds release-signed APKs; without them it
+          builds installable debug-signed APKs as a fallback.
+          EOF
+          ls -lh /tmp/assets
+
+      - name: Create or update GitHub Release with APK assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ inputs.tag_name }}
+          PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          args=()
+          if [ "$PRERELEASE" = "true" ]; then
+            args+=(--prerelease)
+          fi
+          if gh release view "$TAG" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "Release $TAG already exists, uploading assets (clobber)"
+            gh release upload "$TAG" /tmp/assets/*.apk --clobber --repo "${{ github.repository }}"
+            gh release edit "$TAG" --repo "${{ github.repository }}" --notes-file /tmp/RELEASE_NOTES.md
+          else
+            echo "Creating release $TAG"
+            gh release create "$TAG" /tmp/assets/*.apk \
+              --repo "${{ github.repository }}" \
+              --target "${{ github.sha }}" \
+              --title "${inputs.tag_name} app1 / app2 APK" \
+              --notes-file /tmp/RELEASE_NOTES.md \
+              "${args[@]}"
+          fi
+          gh release view "$TAG" --repo "${{ github.repository }}"
