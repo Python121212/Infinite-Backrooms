@@ -5,14 +5,22 @@
         android:label="app1 Map Editor"
         android:theme="@android:style/Theme.Material.Light.NoActionBar">
 
+        <!-- 3D Minecraft-like builder is the entry point of app1. -->
         <activity
-            android:name=".MainActivity"
-            android:exported="true">
+            android:name=".Build3DActivity"
+            android:exported="true"
+            android:configChanges="orientation|screenSize|keyboardHidden">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- Previous flat 2D editor, opened from the 3D builder. -->
+        <activity
+            android:name=".MainActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
     </application>
 

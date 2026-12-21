@@ -46,6 +46,15 @@ class MainActivity : Activity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Opened from the 3D builder: show the built world as a flat map.
+        val worldJson = intent?.getStringExtra("world_json")
+        if (!worldJson.isNullOrBlank()) {
+            try {
+                data = World3D.fromJson(worldJson).to2D()
+            } catch (e: Exception) {
+                // Keep the default template map.
+            }
+        }
         editorRoot = buildEditorUi()
         setContentView(editorRoot)
         updateStatus()
